@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تتبّع الطلبات</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Noto Kufi Arabic,Arial;background:#0f172a;color:#e5e7eb;margin:0}
+    .wrap{max-width:1100px;margin:auto;padding:20px}
+    h1{margin:0 0 12px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    input,select,button{padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1222;color:#e5e7eb}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #334155;padding:8px 10px;font-size:14px}
+    th{background:#0b1222}
+    .pill{padding:4px 8px;border-radius:999px;border:1px solid #334155;display:inline-block}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>لوحة تتبّع الطلبات</h1>
+    <div class="toolbar">
+      <input id="search" placeholder="ابحث بالاسم/الهاتف/الولاية" />
+      <select id="statusFilter">
+        <option value="">كل الحالات</option>
+        <option>جديد</option>
+        <option>قيد التأكيد</option>
+        <option>جارٍ التوصيل</option>
+        <option>تم التسليم</option>
+        <option>مرفوض</option>
+      </select>
+      <button id="refresh">تحديث</button>
+    </div>
+
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>التاريخ</th>
+          <th>العميل</th>
+          <th>الهاتف</th>
+          <th>الولاية</th>
+          <th>الإجمالي</th>
+          <th>الحالة</th>
+          <th>إجراء</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/XXXX/exec";
+    const TOKEN = "YOUR_SECRET_TOKEN";
+
+    async function fetchOrders(){
+      const url = `${SCRIPT_URL}?token=${encodeURIComponent(TOKEN)}&action=list`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('فشل الجلب');
+      const data = await res.json();
+      return data.rows || [];
+    }
+
+    async function updateStatus(row, status){
+      const res = await fetch(SCRIPT_URL, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ token:TOKEN, action:'update', row, status })
+      });
+      if(!res.ok) throw new Error('فشل التحديث');
+      return await res.json();
+    }
+
+    const tbody = document.querySelector('#tbl tbody');
+
+    function render(rows){
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const f = document.getElementById('statusFilter').value;
+      tbody.innerHTML = '';
+      rows
+        .filter(r=>{
+          const hay = (r.name+" "+r.phone+" "+r.wilaya+" "+r.address).toLowerCase();
+          const okText = !q || hay.includes(q);
+          const okStatus = !f || r.status === f;
+          return okText && okStatus;
+        })
+        .forEach((r)=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${r._row}</td>
+            <td>${new Date(r.time).toLocaleString('ar-DZ')}</td>
+            <td>${r.name}</td>
+            <td>${r.phone}</td>
+            <td>${r.wilaya}</td>
+            <td>${r.total} دج</td>
+            <td><span class="pill">${r.status}</span></td>
+            <td>
+              <select data-row="${r._row}" class="setStatus">
+                ${["جديد","قيد التأكيد","جارٍ التوصيل","تم التسليم","مرفوض"].map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join('')}
+              </select>
+            </td>`;
+          tbody.appendChild(tr);
+        });
+
+      tbody.querySelectorAll('.setStatus').forEach(sel=>{
+        sel.addEventListener('change', async (e)=>{
+          const row = parseInt(e.target.getAttribute('data-row'),10);
+          const status = e.target.value;
+          try{ await updateStatus(row, status); } catch(err){ alert('لم يتم التحديث'); }
+        });
+      });
+    }
+
+    let cache=[];
+    async function load(){ cache = await fetchOrders(); render(cache); }
+    document.getElementById('refresh').onclick = load;
+    document.getElementById('search').oninput = ()=>render(cache);
+    document.getElementById('statusFilter').onchange = ()=>render(cache);
+    load();
+  </script>
+</body>
+</html>

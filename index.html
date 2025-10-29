@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>طلب المنتج — موقع بسيط</title>
+  <style>
+    :root{
+      --bg:#0f172a; --muted:#93a3b8; --text:#e5e7eb; --border:#1f2937;
+      --accent:#22c55e; --accent-2:#06b6d4; --danger:#ef4444; --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Kufi Arabic, Arial;
+      background: radial-gradient(1200px 600px at 80% -10%, #164e63 0%, transparent 50%),
+                  radial-gradient(1000px 600px at -10% 110%, #065f46 0%, transparent 50%),
+                  var(--bg); color:var(--text)}
+    .container{max-width:1100px; margin-inline:auto; padding:24px;}
+    header{display:flex; gap:16px; align-items:center; justify-content:space-between; margin-bottom:24px}
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{width:44px; height:44px; border-radius:12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow:0 10px 30px #0008}
+    h1{margin:0; font-size: clamp(22px, 4vw, 28px)}
+    .grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:24px}
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr} }
+    .card{background:linear-gradient(180deg, #0b1222ee, #0b1222bb); border:1px solid var(--border); border-radius:var(--radius); box-shadow: 0 10px 40px #0006; overflow:hidden}
+    .card .head{padding:18px 20px; border-bottom:1px solid var(--border); background:linear-gradient(180deg, #0b1222, #0b1222cc)}
+    .card .body{padding:20px}
+    .product{display:flex; gap:18px; align-items:center}
+    .product img{width:120px; height:120px; object-fit:cover; border-radius:14px; border:1px solid var(--border)}
+    .product h2{margin:0 0 6px; font-size:22px}
+    .muted{color:var(--muted); font-size:14px}
+    .price{display:flex; align-items:baseline; gap:8px; margin-top:8px}
+    .price .value{font-size:28px; font-weight:700}
+    .badge{display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; background:#10b98122; color:#34d399; border:1px solid #10b98155}
+    form{display:grid; gap:14px}
+    label{font-size:14px; color:var(--muted)}
+    input, select, textarea{
+      width:100%; padding:12px 14px; background:#0b1222; color:var(--text);
+      border:1px solid var(--border); border-radius:12px; outline:none; transition: .2s border-color, .2s box-shadow;
+    }
+    input:focus, select:focus, textarea:focus{border-color:#38bdf8; box-shadow:0 0 0 3px #38bdf820}
+    .row{display:grid; gap:12px; grid-template-columns:1fr 1fr}
+    @media (max-width:700px){ .row{grid-template-columns:1fr} }
+    .radio-row{display:flex; gap:12px; flex-wrap:wrap}
+    .radio{
+      display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; cursor:pointer;
+      background:#0b1222; user-select:none
+    }
+    .radio input{accent-color: var(--accent); width:18px; height:18px}
+    .total{display:flex; align-items:center; justify-content:space-between; background:#0b1222; padding:12px 14px; border-radius:12px; border:1px solid var(--border)}
+    .total strong{font-size:18px}
+    .actions{display:flex; gap:12px}
+    .btn{
+      background:linear-gradient(135deg, var(--accent), #16a34a); color:white; padding:12px 16px; border:none; border-radius:12px;
+      cursor:pointer; font-weight:700; box-shadow:0 10px 24px #0008; transition:.2s transform, .2s opacity
+    }
+    .btn:disabled{opacity:.6; cursor:not-allowed}
+    .btn-outline{background:transparent; color:#93c5fd; border:1px solid #334155}
+    .error{color:var(--danger); font-size:13px}
+    .footer{margin-top:24px; color:#93a3b8; font-size:12px; text-align:center}
+    .success{
+      display:none; position:fixed; inset:0; background:#000a; backdrop-filter: blur(3px); align-items:center; justify-content:center; padding:20px;
+    }
+    .success .box{background:#0b1222; border:1px solid var(--border); border-radius:16px; padding:22px; max-width:560px; width:100%}
+    .success .box h3{margin:0 0 8px}
+    .success .box pre{white-space:pre-wrap; background:#030712; border:1px solid var(--border); border-radius:12px; padding:12px; color:#cbd5e1; max-height:45vh; overflow:auto}
+    .close{background:#111827; color:#e5e7eb; border:1px solid var(--border); padding:10px 14px; border-radius:10px; cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>طلب منتجك بسهولة</h1>
+          <div class="muted">صفحة بسيطة لعرض المنتج واستلام الطلبات — مع حفظ تلقائي في Google Sheets ولوحة متابعة</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- المنتج -->
+      <section class="card">
+        <div class="head"><strong>المنتج</strong></div>
+        <div class="body">
+          <div class="product">
+            <img id="productImage" src="https://images.unsplash.com/photo-1606811971618-4486d14f3f57?q=80&w=800&auto=format&fit=crop" alt="منتج" />
+            <div>
+              <h2 id="productName">اسم المنتج</h2>
+              <div class="muted">وصف قصير للمنتج يوضح الفوائد والمميزات الأساسية.</div>
+              <div class="price">
+                <span class="badge">متوفر</span>
+                <span class="value"><span id="productPrice">3500</span> دج</span>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <div>
+                  <label for="quantity">الكمية</label>
+                  <input id="quantity" type="number" min="1" value="1" />
+                </div>
+                <div>
+                  <label for="coupon">كوبون خصم (اختياري)</label>
+                  <input id="coupon" placeholder="مثال: SAVE10" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- الطلب -->
+      <section class="card">
+        <div class="head"><strong>نموذج الطلب</strong></div>
+        <div class="body">
+          <form id="orderForm">
+            <div class="row">
+              <div>
+                <label for="customerName">الاسم الكامل</label>
+                <input id="customerName" required placeholder="الاسم واللقب" />
+                <div class="error" id="errName"></div>
+              </div>
+              <div>
+                <label for="phone">رقم الهاتف</label>
+                <input id="phone" required placeholder="06/07/05xxxxxxxx" />
+                <div class="error" id="errPhone"></div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="wilaya">الولاية</label>
+                <select id="wilaya" required></select>
+              </div>
+              <div>
+                <label for="commune">البلدية</label>
+                <input id="commune" required placeholder="اسم البلدية" />
+              </div>
+            </div>
+
+            <div>
+              <label for="address">العنوان التفصيلي</label>
+              <textarea id="address" rows="2" placeholder="الشارع / الحي / أقرب معلم" required></textarea>
+            </div>
+
+            <div>
+              <label>طريقة التوصيل</label>
+              <div class="radio-row">
+                <label class="radio"><input type="radio" name="delivery" value="office" checked /> إلى مكتب التوصيل</label>
+                <label class="radio"><input type="radio" name="delivery" value="home" /> إلى المنزل</label>
+              </div>
+            </div>
+
+            <div class="total">
+              <div>
+                <div class="muted">سعر المنتج الإجمالي</div>
+                <strong><span id="itemsTotal">3500</span> دج</strong>
+              </div>
+              <div>
+                <div class="muted">التوصيل</div>
+                <strong><span id="shipping">600</span> دج</strong>
+              </div>
+              <div>
+                <div class="muted">الإجمالي</div>
+                <strong><span id="grandTotal">4100</span> دج</strong>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn" type="submit">إرسال الطلب</button>
+              <button class="btn btn-outline" type="button" id="whatsappBtn">إرسال عبر واتساب</button>
+            </div>
+            <div class="muted" style="margin-top:6px">الدفع عند الاستلام</div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">© <span id="year"></span> — نسخة متكاملة (حفظ + لوحة متابعة)</div>
+  </div>
+
+  <!-- نافذة نجاح -->
+  <div class="success" id="successModal" role="dialog" aria-modal="true">
+    <div class="box">
+      <h3>✅ تم استلام طلبك</h3>
+      <p class="muted">تم حفظ طلبك في قاعدة البيانات (Google Sheets). يمكنك أيضًا إرساله عبر واتساب.</p>
+      <pre id="orderPreview"></pre>
+      <div style="display:flex; gap:10px; justify-content:flex-end">
+        <button class="close" id="closeSuccess">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="hidden" id="status" value="جديد" />
+
+  <script>
+    // ======= إعدادات المنتج =======
+    const SETTINGS = {
+      product: {
+        name: "اسم المنتج",
+        price: 3500,
+        image: "https://images.unsplash.com/photo-1606811971618-4486d14f3f57?q=80&w=800&auto=format&fit=crop",
+      },
+      coupons: {
+        "SAVE10": { type: "percent", value: 10 },
+        "-500": { type: "fixed", value: 500 },
+      },
+      whatsappNumber: "213700000000"
+    };
+
+    // ======= أسعار التوصيل =======
+    // جدول تفصيلي لكل ولاية (اكتب الكود كسلسلة: "01", "16", ...)
+    const SHIP_TABLE = {
+      "16": { office: 400, home: 700 }, // الجزائر
+      "31": { office: 500, home: 800 }, // وهران
+      "19": { office: 550, home: 850 }  // سطيف
+      // ... أضف بقية الولايات إن رغبت
+    };
+    // سعر افتراضي إذا ماكانش كود الولاية في الجدول
+    const DEFAULT_SHIP = { office: 600, home: 900 };
+
+    // زيادات الجنوب (اختياري)
+    const SOUTH = {
+      enabled: true,
+      southWilayas: ["01","11","33","37","49","50","52","53","54","55","56","57","58"],
+      surcharge: { office: 300, home: 600 }
+    };
+
+    // ======= قائمة الولايات (58) =======
+    const WILAYAS = [
+      { code: "01", name: "أدرار" },{ code: "02", name: "الشلف" },{ code: "03", name: "الأغواط" },
+      { code: "04", name: "أم البواقي" },{ code: "05", name: "باتنة" },{ code: "06", name: "بجاية" },
+      { code: "07", name: "بسكرة" },{ code: "08", name: "بشار" },{ code: "09", name: "البليدة" },
+      { code: "10", name: "البويرة" },{ code: "11", name: "تمنراست" },{ code: "12", name: "تبسة" },
+      { code: "13", name: "تلمسان" },{ code: "14", name: "تيارت" },{ code: "15", name: "تيزي وزو" },
+      { code: "16", name: "الجزائر" },{ code: "17", name: "الجلفة" },{ code: "18", name: "جيجل" },
+      { code: "19", name: "سطيف" },{ code: "20", name: "سعيدة" },{ code: "21", name: "سكيكدة" },
+      { code: "22", name: "سيدي بلعباس" },{ code: "23", name: "عنابة" },{ code: "24", name: "قالمة" },
+      { code: "25", name: "قسنطينة" },{ code: "26", name: "المدية" },{ code: "27", name: "مستغانم" },
+      { code: "28", name: "المسيلة" },{ code: "29", name: "معسكر" },{ code: "30", name: "ورقلة" },
+      { code: "31", name: "وهران" },{ code: "32", name: "البيض" },{ code: "33", name: "إليزي" },
+      { code: "34", name: "برج بوعريريج" },{ code: "35", name: "بومرداس" },{ code: "36", name: "الطارف" },
+      { code: "37", name: "تندوف" },{ code: "38", name: "تسمسيلت" },{ code: "39", name: "الوادي" },
+      { code: "40", name: "خنشلة" },{ code: "41", name: "سوق أهراس" },{ code: "42", name: "تيبازة" },
+      { code: "43", name: "ميلة" },{ code: "44", name: "عين الدفلى" },{ code: "45", name: "النعامة" },
+      { code: "46", name: "عين تموشنت" },{ code: "47", name: "غرداية" },{ code: "48", name: "غليزان" },
+      { code: "49", name: "تميمون" },{ code: "50", name: "برج باجي مختار" },{ code: "51", name: "أولاد جلال" },
+      { code: "52", name: "بني عباس" },{ code: "53", name: "إن صالح" },{ code: "54", name: "إن قزام" },
+      { code: "55", name: "المغير" },{ code: "56", name: "المنيعة" },{ code: "57", name: "تقرت" },
+      { code: "58", name: "جانت" }
+    ];
+
+    // ======= DOM =======
+    const dom = {
+      productName: document.getElementById('productName'),
+      productPrice: document.getElementById('productPrice'),
+      productImage: document.getElementById('productImage'),
+      quantity: document.getElementById('quantity'),
+      coupon: document.getElementById('coupon'),
+      itemsTotal: document.getElementById('itemsTotal'),
+      shipping: document.getElementById('shipping'),
+      grand: document.getElementById('grandTotal'),
+      form: document.getElementById('orderForm'),
+      name: document.getElementById('customerName'),
+      phone: document.getElementById('phone'),
+      wilaya: document.getElementById('wilaya'),
+      commune: document.getElementById('commune'),
+      address: document.getElementById('address'),
+      whatsappBtn: document.getElementById('whatsappBtn'),
+      errName: document.getElementById('errName'),
+      errPhone: document.getElementById('errPhone'),
+      year: document.getElementById('year'),
+      success: document.getElementById('successModal'),
+      preview: document.getElementById('orderPreview'),
+      closeSuccess: document.getElementById('closeSuccess'),
+    };
+
+    function init(){
+      dom.productName.textContent = SETTINGS.product.name;
+      dom.productPrice.textContent = SETTINGS.product.price.toString();
+      dom.productImage.src = SETTINGS.product.image;
+      dom.year.textContent = new Date().getFullYear();
+      dom.wilaya.innerHTML = `<option value="" disabled selected>اختر الولاية</option>` +
+        WILAYAS.map(w => `<option value="${w.code}">${w.code} — ${w.name}</option>`).join('');
+      recalc();
+    }
+
+    function currentDeliveryType(){
+      const val = document.querySelector('input[name="delivery"]:checked');
+      return val ? val.value : 'office';
+    }
+
+    function isSouth(code){ return SOUTH.enabled && SOUTH.southWilayas.includes(code); }
+
+    function shippingCost(){
+      const code = dom.wilaya.value;
+      const type = currentDeliveryType();
+      const baseFromTable = (code && SHIP_TABLE[code]) ? SHIP_TABLE[code][type] : DEFAULT_SHIP[type];
+      const extra = (code && isSouth(code)) ? SOUTH.surcharge[type] : 0;
+      return baseFromTable + extra;
+    }
+
+    function applyCoupon(subtotal){
+      const c = dom.coupon.value.trim();
+      if(!c || !SETTINGS.coupons[c]) return {discount:0, label:null};
+      const rule = SETTINGS.coupons[c];
+      if(rule.type === 'percent'){
+        return {discount: Math.round(subtotal * rule.value / 100), label: `${rule.value}%`};
+      } else {
+        return {discount: rule.value, label: `${rule.value} دج`};
+      }
+    }
+
+    function recalc(){
+      const qty = Math.max(1, parseInt(dom.quantity.value || '1', 10));
+      dom.quantity.value = qty;
+      const itemsTotal = qty * SETTINGS.product.price;
+      const ship = shippingCost();
+      const {discount} = applyCoupon(itemsTotal);
+      const grand = Math.max(0, itemsTotal - discount) + ship;
+      dom.itemsTotal.textContent = itemsTotal.toString();
+      dom.shipping.textContent = ship.toString();
+      dom.grand.textContent = grand.toString();
+    }
+
+    function validate(){
+      let ok = true;
+      dom.errName.textContent = '';
+      dom.errPhone.textContent = '';
+      if(dom.name.value.trim().length < 5){
+        dom.errName.textContent = 'يرجى كتابة الاسم الكامل.';
+        ok = false;
+      }
+      const phone = dom.phone.value.replace(/\s+/g,'');
+      if(!/^(05|06|07)\d{8}$/.test(phone)){
+        dom.errPhone.textContent = 'رقم الهاتف غير صحيح. مثال: 0770123456';
+        ok = false;
+      }
+      return ok;
+    }
+
+    function buildOrderText(){
+      const wilayaName = (WILAYAS.find(w=>w.code===dom.wilaya.value)||{}).name || '';
+      const qty = parseInt(dom.quantity.value,10);
+      const itemsTotal = parseInt(dom.itemsTotal.textContent,10);
+      const ship = parseInt(dom.shipping.textContent,10);
+      const grand = parseInt(dom.grand.textContent,10);
+      const type = currentDeliveryType() === 'home' ? 'إلى المنزل' : 'إلى المكتب';
+      const coupon = dom.coupon.value.trim() ? `\nكوبون: ${dom.coupon.value.trim()}` : '';
+      return `طلب جديد\n---------------------\nالمنتج: ${SETTINGS.product.name}\nالكمية: ${qty}\nسعر الوحدات: ${itemsTotal} دج\nالتوصيل (${type}): ${ship} دج\nالإجمالي: ${grand} دج${coupon}\n\nالعميل: ${dom.name.value}\nالهاتف: ${dom.phone.value}\nالولاية: ${wilayaName} (${dom.wilaya.value})\nالبلدية: ${dom.commune.value}\nالعنوان: ${dom.address.value}`;
+    }
+
+    function openSuccess(text){
+      dom.preview.textContent = text;
+      dom.success.style.display = 'flex';
+    }
+
+    async function sendToSheet(order){
+      const res = await fetch("https://script.google.com/macros/s/XXXX/exec", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: "YOUR_SECRET_TOKEN", action: 'create', order })
+      });
+      if(!res.ok) throw new Error('فشل الإرسال إلى Google');
+      return await res.json();
+    }
+
+    function sendWhatsApp(){
+      if(!validate()) return;
+      if(!dom.wilaya.value){ alert('يرجى اختيار الولاية'); return; }
+      const text = buildOrderText();
+      const url = `https://wa.me/${SETTINGS.whatsappNumber}?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+    }
+
+    [dom.quantity, dom.coupon].forEach(el=> el.addEventListener('input', recalc));
+    dom.wilaya.addEventListener('change', recalc);
+    document.querySelectorAll('input[name="delivery"]').forEach(r=> r.addEventListener('change', recalc));
+
+    dom.form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      if(!validate()) return;
+      if(!dom.wilaya.value){ alert('يرجى اختيار الولاية'); return; }
+      const payload = {
+        time: new Date().toISOString(),
+        product: SETTINGS.product.name,
+        price: SETTINGS.product.price,
+        quantity: parseInt(dom.quantity.value,10),
+        coupon: dom.coupon.value.trim() || '',
+        delivery: currentDeliveryType() === 'home' ? 'المنزل' : 'المكتب',
+        shipping: parseInt(dom.shipping.textContent,10),
+        total: parseInt(dom.grand.textContent,10),
+        name: dom.name.value.trim(),
+        phone: dom.phone.value.trim(),
+        wilaya: dom.wilaya.value,
+        commune: dom.commune.value.trim(),
+        address: dom.address.value.trim(),
+        status: document.getElementById('status').value || 'جديد'
+      };
+      try{
+        await sendToSheet(payload);
+        openSuccess(buildOrderText());
+      }catch(err){
+        alert('تعذّر حفظ الطلب. تأكد من رابط السكربت/الصلاحيات');
+        console.error(err);
+      }
+    });
+
+    dom.whatsappBtn.addEventListener('click', sendWhatsApp);
+    dom.closeSuccess.addEventListener('click', ()=> dom.success.style.display = 'none');
+
+    init();
+  </script>
+</body>
+</html>
